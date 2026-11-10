@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from routers import profile
+from routers.auth import router as auth_router
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
@@ -26,3 +27,4 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(profile.router)
+app.include_router(auth_router)

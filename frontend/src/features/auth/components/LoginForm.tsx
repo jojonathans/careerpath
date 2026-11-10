@@ -28,19 +28,62 @@ export default function LoginForm() {
     mode: "onTouched",
   });
 
-  const handleLogin = (data: LoginFormData) => {
+  const handleLogin = async (data: LoginFormData) => {
     setMessage("");
 
-    const validEmail = "admin@careerpath.com";
-    const validPassword = "123456";
+    try {
+      // 1. Kirim email dan password ke backend
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/auth/login`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: data.email,
+            password: data.password,
+          }),
+        }
+      );
 
-    if (
-      data.email === validEmail &&
-      data.password === validPassword
-    ) {
+      // 2. Ambil response dari backend
+      const result = await response.json();
+
+      // 3. Jika login gagal
+      if (!response.ok) {
+        const errorMessage =
+          typeof result.detail === "string"
+            ? result.detail
+            : result.detail?.message || "Login gagal";
+
+        throw new Error(errorMessage);
+      }
+
+      // 4. Pastikan token tersedia
+      if (!result.access_token) {
+        throw new Error("Token tidak ditemukan dari backend");
+      }
+
+      // 5. Simpan token berdasarkan pilihan Keep me logged in
+      sessionStorage.removeItem("access_token");
+      localStorage.removeItem("access_token");
+
+      if (data.keepLoggedIn) {
+        localStorage.setItem("access_token", result.access_token);
+      } else {
+        sessionStorage.setItem("access_token", result.access_token);
+      }
+
+      // 6. Redirect ke Dashboard
       router.push("/dashboard");
-    } else {
-      setMessage("Email atau password salah!");
+
+    } catch (error) {
+      if (error instanceof Error) {
+        setMessage(error.message);
+      } else {
+        setMessage("Terjadi kesalahan saat login");
+      }
     }
   };
 
@@ -108,7 +151,7 @@ export default function LoginForm() {
         disabled={isSubmitting}
         className="flex h-12 w-full items-center justify-center rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
       >
-        Sign In
+        {isSubmitting ? "Signing In..." : "Sign In"}
       </button>
 
       {message && (

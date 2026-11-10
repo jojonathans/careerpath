@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from dependencies.auth import get_current_user
 
 from database import get_db
 from schemas.profile import (
@@ -18,9 +19,10 @@ router = APIRouter(
 
 @router.get("/profile/{user_id}", response_model=ProfileResponse)
 def get_user_profile(
-    user_id: int,
+     current_user: dict = Depends(get_current_user), #Untuk API yang membutuhkan autentikasi, cukup tambahkan ini
     db: Session = Depends(get_db)
 ):
+    user_id = current_user["id"]
     # sql = text ("select * from user_profiles;")
     sql = text("""
         SELECT
@@ -38,7 +40,7 @@ def get_user_profile(
             coalesce(b.link_github , "" ) as link_github           
             FROM user_profiles a 
         left join user_social_links b on b.user_id = a.user_id
-        WHERE a.user_id = :user_id
+        WHERE a.user_id = current_user["id"]
         LIMIT 1
     """)
 
