@@ -1,6 +1,7 @@
 
 import AppSidebar from "./AppSidebar";
 import AppHeader from "./AppHeader";
+import AuthGuard from "@/components/auth/AuthGuard";
 
 export default function AppLayout({
   children,
@@ -15,7 +16,9 @@ export default function AppLayout({
         <AppHeader />
 
         <main className="p-6">
-          {children}
+          <AuthGuard>
+            {children}
+          </AuthGuard>
         </main>
       </div>
     </div>

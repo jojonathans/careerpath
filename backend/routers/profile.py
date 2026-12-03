@@ -17,38 +17,38 @@ router = APIRouter(
     tags=["Profile"]
 )
 
-@router.get("/profile/{user_id}", response_model=ProfileResponse)
+
+@router.get("/profile", response_model=ProfileResponse)
 def get_user_profile(
-     current_user: dict = Depends(get_current_user), #Untuk API yang membutuhkan autentikasi, cukup tambahkan ini
+    current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     user_id = current_user["id"]
-    # sql = text ("select * from user_profiles;")
+
     sql = text("""
         SELECT
-            coalesce(a.id, "" ) as id ,  
-            coalesce(a.user_id, "" ) as user_id ,  
-            coalesce(a.first_name, "" ) as first_name ,  
-            coalesce(a.last_name, "" ) as last_name ,  
-            coalesce(a.phone, "" ) as phone ,  
-            coalesce(a.address, "" ) as address ,  
-            coalesce(a.bio, "" ) as bio ,  
-            coalesce(b.link_fb, "" ) as link_fb ,  
-            coalesce(b.link_x, "" ) as link_x ,  
-            coalesce(b.link_linkedin, "" ) as link_linkedin ,  
-            coalesce(b.link_ig, "" ) as link_ig ,  
-            coalesce(b.link_github , "" ) as link_github           
-            FROM user_profiles a 
-        left join user_social_links b on b.user_id = a.user_id
-        WHERE a.user_id = current_user["id"]
+            a.id,
+            a.user_id,
+            COALESCE(a.first_name, '') AS first_name,
+            COALESCE(a.last_name, '') AS last_name,
+            COALESCE(a.phone, '') AS phone,
+            COALESCE(a.address, '') AS address,
+            COALESCE(a.bio, '') AS bio,
+            COALESCE(b.link_fb, '') AS link_fb,
+            COALESCE(b.link_x, '') AS link_x,
+            COALESCE(b.link_linkedin, '') AS link_linkedin,
+            COALESCE(b.link_ig, '') AS link_ig,
+            COALESCE(b.link_github, '') AS link_github
+        FROM user_profiles a
+        LEFT JOIN user_social_links b
+            ON b.user_id = a.user_id
+        WHERE a.user_id = :user_id
         LIMIT 1
     """)
 
-    result = db.execute(sql,{"user_id": user_id} )
-    # result = db.execute(sql)
-
+    result = db.execute(sql, {"user_id": user_id})
     profile = result.mappings().first()
-    
+
     if not profile:
         raise HTTPException(
             status_code=404,
